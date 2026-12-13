@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LP 커팅 데크</title>
+<style>
+[hidden]{display:none!important}
+.hold{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;flex:1;padding:15px 6px;color:#0f5847;background:#def3eb}
+.held{background:#106750;color:white}
+#workInfo{color:#106750;font-weight:bold}
+*{box-sizing:border-box}body{margin:0;background:#f3f4ef;color:#202f2c;font:15px/1.55 system-ui,sans-serif;word-break:keep-all;font-variant-numeric:tabular-nums}
+main,.bar{max-width:1120px;margin:auto;padding:0 20px}header{position:sticky;z-index:3;top:0;background:#132c2a;color:white;box-shadow:0 2px 12px #0e312127}
+.bar,.row,.between,.inline{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.bar{min-height:76px;justify-content:space-between;padding-block:10px}.between{justify-content:space-between}
+.brand{font-size:19px;letter-spacing:.08em;font-weight:800;display:flex;align-items:center;gap:11px}
+.disc{width:36px;height:36px;border-radius:50%;background:radial-gradient(circle,white 3%,#eca063 4% 28%,transparent 29%),repeating-radial-gradient(#244744 0 2px,#88a69e 3px)}
+h1,h2,h3,p{margin:0}h1{font-size:26px;letter-spacing:-1px}h2{font-size:18px;margin-bottom:12px}h3{font-size:15px;margin:18px 0 8px}p,small{color:#536864;font-size:13px}p{margin:8px 0}header small{color:#bfd6cf}#live{flex:1;text-align:right;margin-right:10px}
+button,input,select,.file{font:inherit;border-radius:8px;border:1px solid #c6d3cf;padding:9px 12px;color:inherit;background:white}
+input,select{display:block;width:100%;min-width:0;padding:8px;margin-top:4px;font-size:16px}input[type=checkbox]{display:inline;width:17px;height:17px;accent-color:#18745e;margin:0;vertical-align:middle}
+button,.file{cursor:pointer;line-height:1.3;font-weight:650;font-size:14px;display:inline-block}button:hover,.file:hover{filter:brightness(.95)}button:disabled{cursor:not-allowed;opacity:.46}
+.primary,.file{background:#106750;border-color:#106750;color:white}.stop{background:#ca3c32;border:0;color:#fff;padding:13px 18px}.muted{background:#eef4f0;border-color:#eef4f0}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:16px;align-items:start}
+section{background:white;border:1px solid #dde3db;border-radius:16px;padding:21px;margin-bottom:16px;min-width:0}main{padding-block:24px}
+.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:13px 0}
+label{font-size:13px;color:#405651}.num{font-size:12px;letter-spacing:.09em;color:#137056;font-weight:bold;margin-right:8px}
+.summary{margin-bottom:18px}.summary p{margin:3px 0}
+#readout{font-size:14px;font-weight:600;color:#14614e}.callout{background:#fff4dd;border-radius:8px;padding:10px 13px;color:#7d4d18;margin-top:12px;font-size:13px}
+#msg{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);max-width:94vw;width:max-content;z-index:10;background:#183d35;color:white;border-radius:12px;padding:14px 22px;box-shadow:0 2px 15px #0002}
+#queue{padding:0;list-style:none;margin:12px 0}li{display:flex;align-items:center;gap:7px;padding:10px 0;border-bottom:1px solid #e5eae4}li span{flex:1;min-width:0;overflow-wrap:anywhere;font-size:14px}li button{padding:6px 9px}#songs{flex:1;width:0;margin:0}
+.strip{display:grid;grid-template-columns:repeat(3,1fr);border-radius:10px;padding:14px;background:#f0f5f0;gap:6px;margin-top:14px}.strip b{display:block;font-size:19px}
+.track{height:18px;border-radius:5px;background:#e6eae5;margin-top:18px;position:relative;overflow:hidden}
+#zone,#cutbar,#needle{position:absolute;height:100%;background:#b7dbc9}#cutbar{background:#168064}#needle{width:3px;background:#e1762a;left:0}
+progress{width:100%;height:9px;display:block;accent-color:#178068;margin:7px 0}
+#startCut{margin-top:14px;width:100%;font-size:17px;padding:14px}#error{color:#a02622;overflow-wrap:anywhere}
+hr{border:none;border-top:1px solid #e5ebe5;margin:18px 0}#tone{max-width:100px;margin:0}
+@media(max-width:850px){.grid{display:block}main,.bar{padding-inline:12px}.bar{gap:5px}.brand{font-size:14px}.disc{width:26px;height:26px}section{padding:16px}.fields{gap:6px}.strip b{font-size:16px}#live{font-size:13px;margin-right:2px}.stop{padding:12px}.strip{padding:10px}h1{font-size:23px}}
+@media(max-width:480px){.brand{font-size:0;gap:0}.bar{min-height:62px}.fields label{font-size:12px}button{padding:10px}.fields input,.fields select{padding:7px 3px}}
+</style></head>
+<body><header><div class="bar"><div class="brand"><i class="disc"></i>LP DECK</div>
+<div id="live" aria-live="polite"><b id="phase">연결 중</b><br><small id="signals"></small></div>
+<button id="slow" style="color:#145c4e" hidden onclick="action('slow')">감속 정지</button><button class="stop" onclick="stopAll()">■ 전체 정지</button></div></header>
+<main><div class="summary"><div class="between"><h1>레코드 커팅</h1><div id="readout"></div></div>
+<p>조그로 가동영역을 정하고 회전수를 보정한 뒤, 곡을 순서대로 추가하세요. 위치와 회전수는 센서로 감지하지 않습니다.</p>
+<p id="error"></p><progress id="progress" max="1" value="0"></progress><div class="between"><small id="elapsed"></small><b id="audioState" style="overflow-wrap:anywhere;color:#106750"></b></div></div>
+<div class="grid"><div>
+<section><h2><span class="num">01</span>가동영역 설정</h2>
+<p id="setup">파이에 저장된 설정을 불러오는 중입니다.</p>
+<div class="callout" id="reference" hidden>
+<b>현재 축 위치만 확인하세요</b>
+<p id="lastPos"></p>
+<p>실제 위치가 원점이면 아래에서 원점으로 등록하세요. 다른 위치라면 원점에서 안쪽으로 잰 거리를 입력하세요. 등록할 때 모터는 움직이지 않습니다.</p>
+<div class="row"><label>현재 위치 mm <input type="number" min="0" step="any" id="here" style="width:115px"></label>
+<button data-act onclick="locate()">현재 위치 등록</button></div>
+</div>
+<div class="fields"><label>조그 펄스<input type="number" id="steps" value="50" min="1" max="2000"></label>
+<label>이동 펄스/초<input type="number" id="rate" value="100" min="1" max="2000"></label>
+<label>실측 거리 mm<input type="number" id="mm" min=".1" step=".1" placeholder="실측값"></label></div>
+<div class="row"><button class="hold" disabled data-dir="1">◀ 누르는 동안</button><button class="hold" disabled data-dir="-1">누르는 동안 ▶</button></div>
+<div class="row" style="margin-top:10px"><button data-act onclick="jog(1)">◀ 고정 펄스</button><button data-act onclick="jog(-1)">고정 펄스 ▶</button>
+<button data-act id="home" onclick="action('home',{rate:num('rate')})">톤 업 후 원점</button></div>
+<div class="row" style="margin-top:10px"><button data-act class="muted" id="zero" onclick="if(!state.span||confirm('축이 실제 원점에 있나요? 현재 위치를 0 mm로 등록합니다.'))action('zero')">① 현재를 원점으로</button>
+<button data-act class="muted" id="limit" onclick="action('limit',{mm:num('mm')})">② 현재를 끝으로</button>
+<button data-act id="clear" onclick="if(confirm('가동거리와 작업 시작점은 유지하고 현재 위치만 해제할까요?'))action('clear')">현재 위치만 해제</button>
+<button data-act id="measure" hidden onclick="if(confirm('원점에서 가동거리를 다시 측정할까요? 측정 중에는 조그 범위가 제한되지 않습니다.'))action('measure')">가동거리 재측정</button></div>
+<p id="axis"></p><p>누름 조그와 자동 이동은 최대 500펄스/초입니다. 손을 떼면 짧은 펄스 묶음이 끝난 뒤 멈춥니다. 탈조나 수동 이동 후에는 원점을 다시 잡으세요.</p>
+<hr><h3>작업 시작점</h3>
+<p>원점은 복귀 위치입니다. 절삭을 시작할 지점까지 조그해서 저장하거나 아래에 원점부터의 거리를 입력하세요.</p>
+<div class="row"><button data-act id="markWork" class="primary" onclick="action('work')">현재 위치를 작업 시작점으로 저장</button>
+<button data-act id="goto" onclick="action('goto',{rate:num('rate')})">톤 업 후 시작점 이동</button></div>
+<div class="row" style="margin-top:10px"><label>원점에서 mm <input style="display:inline;width:105px" id="workInput" type="number" min="0" step="any" placeholder="거리"></label>
+<button data-act onclick="saveWork()">입력값 저장</button></div>
+<p id="workInfo">작업 시작점 미지정</p>
+<hr><h3>톤 높이 · GPIO 5</h3>
+<div class="row"><button data-act class="primary" onclick="servo(1350)">톤 업 1350</button>
+<button data-act onclick="servo(1600)">톤 다운 1600</button><small id="toneStatus"></small></div>
+<div class="row" style="margin-top:10px"><button data-act onclick="servo(num('tone')-25)">−25</button>
+<input aria-label="서보 펄스 폭" id="tone" type="number" value="1350" min="1300" max="1700">
+<button data-act onclick="servo(num('tone')+25)">+25</button><button data-act onclick="servo(num('tone'))">μs 적용</button></div>
+<p>수동 조정은 2초 후 신호 해제. 자동 작업 중에는 복귀까지 신호를 유지합니다.</p></section>
+<section><h2><span class="num">02</span>스핀들 보정</h2>
+<div class="fields"><label>목표 RPM<select id="rpm"><option value="33.333333333333336">33⅓ LP</option><option value="33">33.00</option></select></label>
+<label>출력 % · 2씩<input id="duty" type="number" min="2" max="100" step="2" value="70"></label>
+<label>시험 시간 초<input id="duration" type="number" value="35" min="3" max="90"></label></div>
+<div class="row"><button data-act onclick="testSpin()">스핀들만 시험 회전</button><button onclick="stopAll()">정지</button><small>음악과 축 이동 없음 · 20 kHz</small></div>
+<p>톤을 올리고 플래터에 표시를 해두세요. 속도가 안정되면 표시가 기준점을 지날 때 측정을 시작하고, 10바퀴 후 다시 누르세요. 회전계 값도 직접 입력할 수 있습니다.</p>
+<div class="row"><button id="tap" onclick="measure()">10바퀴 측정 시작</button><small id="tapInfo"></small></div>
+<div class="fields"><label>측정 RPM<input type="number" id="measured" step=".01" placeholder="실측값"></label><label>가속 후 대기 초<input id="settle" type="number" min="2" max="30" value="5"></label></div>
+<p id="suggest"></p><div class="row"><button data-act class="muted" onclick="calibrate()">시험 종료 후 보정값 적용</button>
+<button data-act onclick="action('trial',{...config(),estimate:num('measured')})">입력 RPM으로 1회 미보정 작업 허용</button></div>
+<p id="calibrated"></p><p>목표 ±0.5 RPM 이내에서 등록됩니다. FG 미연결 상태라 작업 중에는 보정 출력과 대기 시간을 사용합니다.</p></section>
+</div><div>
+<section><h2><span class="num">03</span>녹음 큐</h2>
+<div class="row"><label class="file">＋ 파일 넣기<input hidden style="display:none" id="files" type="file" accept=".mp3,.wav,.flac" multiple></label><small>MP3 · WAV · FLAC / 각 150 MB 이하</small></div>
+<p id="upload"></p><div class="row"><select id="songs" aria-label="저장한 곡"></select><button onclick="enqueue($('songs').value)">큐에 추가</button></div>
+<ol id="queue"></ol><div class="row"><button data-act onclick="action('preview',{ids:queue})">▶ 미리 듣기</button><button onclick="stopAll()">정지</button><small>파이 3.5 mm 출력</small></div>
+<div class="row" style="margin-top:10px"><button data-act class="muted" onclick="soundCheck()">스핀들 회전 중 8초 듣기</button></div>
+<p>톤을 올려 둔 상태에서 사용하세요. 스핀들만 가속하고 무음 한 바퀴 후 첫 곡을 8초까지 재생한 뒤 감속합니다. 축과 서보는 움직이지 않습니다.</p>
+</section>
+<section><h2><span class="num">04</span>작업영역과 이송</h2>
+<label>녹음 방식<select id="mode"><option value="sample">시험 녹음 · 큐 처음부터 최대 30초</option><option value="full">전체 녹음 · 큐 끝까지</option></select></label>
+<p id="modeInfo"></p>
+<p>가동 원점에서 안쪽으로 잰 거리입니다. 끝 한도를 비워두면 가동 끝을 한도로 사용합니다.</p>
+<div class="fields"><label>저장한 시작 mm<input id="start" type="number" readonly placeholder="미지정"></label>
+<label>끝 한도 mm<input id="end" type="number" min="0" step=".1" placeholder="가동 끝"></label>
+<label>홈 간격 mm/회전<input id="pitch" type="number" min=".01" max="2" step=".01" value=".15"></label></div>
+<div class="fields"><label>곡 사이 초<input id="gap" type="number" min="0" max="30" value="3"></label></div>
+<div class="strip"><div><small>녹음 길이</small><b id="length">–</b></div><div><small>필요 폭</small><b id="travel">–</b></div><div><small>예상 끝</small><b id="finish">–</b></div></div>
+<div class="track"><div id="zone"></div><div id="cutbar"></div><div id="needle"></div></div>
+<div class="between"><small>원점 0 mm</small><small id="endLabel">가동 끝 미지정</small></div>
+<p id="details"></p><p>연한 녹색은 작업 한도, 진한 녹색은 사용 폭, 주황 선은 마지막 이동 완료 위치입니다. 앞뒤 무음 각 1회전 포함. 홈 간격은 고정값이며 절삭 폭과 음량에 맞춰 조절하세요.</p>
+<hr><label class="inline"><input type="checkbox" id="keep" checked>완료 후 스핀들 계속 회전</label>
+<p>회전 유지 중 상단의 감속 정지로 천천히 멈춥니다. 완료 후 웹 연결이 30초간 끊기면 감속합니다. 체크를 해제하면 복귀 직후 감속합니다.</p>
+<div class="callout" id="reason"></div>
+<p>가속 → 톤 업 → 시작점 이동 → 톤 다운 → 녹음과 이송 → 톤 업 → 원점 복귀</p>
+<label class="inline"><input type="checkbox" id="ready">톤이 들려 있고, 경로와 판 고정을 확인했습니다.</label>
+<button id="startCut" class="primary" disabled onclick="cut()">시험 녹음 시작</button>
+<p>작업은 파이에서 실행되어 창을 닫아도 계속됩니다. 전체 정지는 소프트웨어 정지입니다. 이상 시 장비 전원을 직접 차단하세요.</p>
+</section></div></div></main><div hidden id="msg" role="alert"></div>
+<script>
+'use strict'
+const $=id=>document.getElementById(id), num=id=>$(id).valueAsNumber
+const base=location.pathname.replace(/\/$/,'')
+const show=(id,x)=>$(id).textContent=x
+const fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
+let state={},tracks=[],queue=[],online=false,planned=null,planning=0,toastTimer,tapTime=0,uploading=false,locked=false
+const prefs=['workInput','end','gap','pitch','settle','rate','rpm','duty','steps','duration']
+function remember(){
+ try{sessionStorage.setItem('lp-draft',JSON.stringify({queue,values:prefs.map(id=>$(id).value),keep:$('keep').checked}))}catch{}
+}
+function toast(s){show('msg',s);$('msg').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('msg').hidden=true,5000)}
+async function api(path,j,raw){
+ const opt=j===undefined?{}:{method:'POST',headers:{'X-Deck':'1','Content-Type':'application/json'},body:JSON.stringify(j)}
+ const r=await fetch(base+'/'+path,raw||opt)
+ if(!r.headers.get('Content-Type')?.includes('json'))throw Error('서버 연결을 확인하세요.')
+ const data=await r.json()
+ if(!r.ok)throw Error(data.message)
+ return data
+}
+function config(){
+ const rpm=Number($('rpm').value),duty=num('duty')
+ return {ids:[...queue],rpm,duty,sample:$('mode').value==='sample',trial:!!state.trial&&state.trial.duty===duty&&state.trial.rpm===rpm,start:state.work??0,end:$('end').value===''?null:num('end'),
+ pitch:num('pitch'),gap:num('gap'),rate:num('rate'),settle:num('settle'),keep:$('keep').checked,ready:$('ready').checked}
+}
+function gate(){
+ const c=config(),s=state,p=planned
+ const issue=!online?'서버 연결을 확인하세요.':s.job?'현재 동작이 끝나면 시작할 수 있습니다.':uploading?'파일을 불러오고 있습니다.':
+ !queue.length?'곡을 추가하세요.':!s.span||s.measuring?'가동영역의 양 끝과 실측 거리를 지정하세요.':s.pos==null?'저장된 설정을 불러왔습니다. 현재 축 위치를 등록하세요.':s.work==null?'원점과 별도로 작업 시작점을 저장하세요.':!p?'입력값을 확인하세요.':
+ !p.fits?'작업영역을 초과합니다. 시작점·끝 한도·홈 간격을 확인하세요.':
+ p.pps<1||p.pps>500?'분해능 또는 홈 간격을 조절하세요. 1~500 펄스/초가 필요합니다.':
+ !c.trial&&(s.cal?.duty!==c.duty||s.cal?.rpm!==c.rpm)?'시험 회전 후 보정하거나 측정 RPM을 입력해 1회 미보정 작업을 선택하세요.':
+ !(c.rate>=1&&c.rate<=500&&Number.isInteger(c.rate))?'이동 속도는 1~500 사이 정수로 지정하세요.':
+ !(c.settle>=2&&c.settle<=30&&Number.isInteger(c.settle))?'가속 후 대기는 2~30초 정수로 입력하세요.':''
+ show('reason',issue||(c.trial?trialNote()+' · 홈 간격과 재생 속도가 달라질 수 있습니다.':'영역과 보정값 확인 완료 · 작업을 시작할 수 있습니다.'))
+ $('reason').style.background=issue||c.trial?'':'#e0f6eb'
+ $('startCut').disabled=!!issue||!c.ready||locked
+ show('startCut',c.sample?'시험 녹음 시작':'전체 녹음 시작')
+ $('mode').disabled=!!s.job||locked
+}
+function render(s){
+ if(state.instance===s.instance&&state.rev>s.rev)return
+ const changed=s.rev!==state.rev||state.instance!==s.instance
+ const referenced=s.pos!=null&&!!s.span&&!s.measuring
+ if(s.pos!==state.pos&&s.pos==null)$('here').value=''
+ if(state.measuring&&!s.measuring)$('mm').value=s.mm??''
+ if(state.work!==s.work)$('workInput').value=s.work??''
+ state=s;online=true
+ $('start').value=s.work??''
+ show('workInfo',s.work==null?'작업 시작점 미지정':'복귀 원점 0 mm · 작업 시작점 '+s.work.toFixed(4)+' mm')
+ $('slow').hidden=s.phase!=='녹음 완료 · 회전 유지'
+ show('phase',s.phase);show('signals','출력 '+s.output+'% · 위치 및 속도 미측정')
+ show('error',s.error);show('toneStatus',s.tone?'최근 명령 '+s.tone+' μs':'')
+ show('readout',referenced?'축 '+(s.pos/s.span*s.mm).toFixed(3)+' / '+s.mm+' mm':s.pos==null?(s.span?'현재 위치 미확인':'원점 미지정'):'원점 기준 '+s.pos+' 펄스')
+ show('setup',s.measuring?'재측정 중 · 조그 범위 제한이 없습니다. 안쪽 끝에서 실측 거리와 끝을 저장하세요.':
+ s.span?'원점 0 mm와 가동거리 '+s.mm+' mm가 파이에 저장돼 있습니다.'+(s.pos==null?' 위치 등록 전에는 조그 범위 제한이 없습니다.':''):
+ '톤을 올리고 바깥쪽 안전 지점을 원점으로 지정하세요. 안쪽 끝까지 조그한 뒤 실제 거리를 입력하세요.')
+ $('reference').hidden=!s.span||s.pos!=null
+ show('lastPos',s.lastPos==null||!s.span?'축 위치가 확인되지 않아 자동 이동이 잠겨 있습니다.':'마지막 기록 '+(s.lastPos/s.span*s.mm).toFixed(4)+' mm · 실제 위치를 확인한 뒤 등록하세요.')
+ show('axis',s.span?'설정 완료 · '+Math.abs(s.span)+'펄스 / '+s.mm+'mm · '+(Math.abs(s.span)/s.mm).toFixed(2)+'펄스/mm':
+ s.pos==null?'영역 설정 전에는 조그 범위 제한이 없습니다.':'원점에서 '+s.pos+'펄스 이동')
+ if(s.mm&&!s.measuring&&document.activeElement!==$('mm'))$('mm').value=s.mm
+ $('mm').disabled=!!s.span&&!s.measuring
+ show('endLabel',s.span?'가동 끝 '+s.mm+' mm':'가동 끝 미지정')
+ $('needle').hidden=!referenced;$('needle').style.left='calc('+(referenced?s.pos/s.span*100:0)+'% - 1px)'
+ $('progress').value=s.total?s.elapsed/s.total:0
+ show('audioState',s.audio||'')
+ show('elapsed',s.total?fmt(s.elapsed)+' / '+fmt(s.total):'')
+ show('calibrated',s.trial?trialNote():s.cal?'보정값 · '+s.cal.duty+'%에서 '+s.cal.measured+' RPM':s.tested?'최근 시험 출력 '+s.tested+'% · 보정 전':'보정 전')
+ document.querySelectorAll('[data-act]').forEach(b=>b.disabled=!!s.job||locked)
+ document.querySelectorAll('.hold').forEach(b=>b.disabled=held?b!==held.button:!!s.job||locked)
+ $('home').disabled=$('markWork').disabled=!!s.job||!referenced||locked
+ $('goto').disabled=!!s.job||!referenced||s.work==null||locked
+ $('zero').disabled=!!s.job||s.pos!==null;$('limit').disabled=!!s.job||!s.pos||(!!s.span&&!s.measuring)
+ $('limit').hidden=!!s.span&&!s.measuring
+ $('measure').hidden=!referenced||s.pos!==0
+ show('zero',s.span?'현재 위치를 원점으로 등록':'① 현재를 원점으로')
+ $('clear').disabled=!!s.job||s.pos===null
+ $('tap').disabled=s.phase!=='회전 시간 측정 가능'
+ if($('tap').disabled&&tapTime){tapTime=0;show('tap','10바퀴 측정 시작');show('tapInfo','측정 중단')}
+ if(changed){$('ready').checked=false;replan()}
+ gate()
+}
+let polling=false
+async function poll(){
+ if(polling)return
+ polling=true
+ try{const s=await api('status');render(s)
+ if(s.job==='cut')await api('view',{})
+ }catch(e){online=false;show('phase','연결 끊김');show('signals','장비 상태 직접 확인');gate()}
+ finally{polling=false}
+}
+async function action(op,j={}){
+ if(locked||!online)return
+ locked=true;gate()
+ try{const s=await api(op,{...j,rev:state.rev});render(s)}
+ catch(e){toast(e.message)}
+ finally{locked=false;gate();poll()}
+}
+async function stopAll(){
+ endHold()
+ try{await api('stop',{});toast('전체 정지 요청을 보냈습니다.');poll()}catch(e){toast('정지 전송 실패 · 직접 전원을 차단하세요.')}
+}
+function jog(dir){action('jog',{delta:dir*num('steps'),rate:num('rate')})}
+function locate(){
+ const mm=num('here')
+ if(!Number.isFinite(mm)||mm<0||mm>state.mm)return toast('현재 위치를 0~'+state.mm+' mm로 입력하세요.')
+ if(confirm('축이 실제로 '+mm+' mm 위치에 있나요? 이 위치를 현재 좌표로 등록합니다.'))action('locate',{mm})
+}
+function saveWork(){
+ if(!Number.isFinite(num('workInput')))return toast('원점에서의 거리를 입력하세요.')
+ action('work',{mm:num('workInput')})
+}
+let held=null
+function releaseSession(h){
+ if(!h.id)return
+ fetch(base+'/release',{method:'POST',keepalive:true,headers:{'X-Deck':'1','Content-Type':'application/json'},body:JSON.stringify({id:h.id})}).catch(()=>{}).finally(poll)
+}
+function endHold(e){
+ const h=held
+ if(!h||(e?.pointerId!=null&&e.pointerId!==h.pointer))return
+ held=null;clearTimeout(h.timer);h.button.classList.remove('held')
+ releaseSession(h)
+}
+async function renewHold(h){
+ if(held!==h)return
+ try{
+  const r=await api('renew',{id:h.id})
+  if(held!==h)return
+  if(!r.active){endHold();poll();return}
+  h.timer=setTimeout(()=>renewHold(h),65)
+ }catch(e){if(held===h){endHold();toast('연결 오류 · 누름 조그 종료')}}
+}
+async function startHold(e){
+ if(!e.isPrimary||e.button!==0||held||locked||!online||state.job)return
+ e.preventDefault()
+ const b=e.currentTarget
+ b.setPointerCapture(e.pointerId)
+ const h=held={button:b,pointer:e.pointerId}
+ b.classList.add('held')
+ try{
+  const result=await api('hold',{rev:state.rev,dir:Number(b.dataset.dir),rate:num('rate')})
+  h.id=result.id
+  if(held!==h){releaseSession(h);return}
+  renewHold(h);poll()
+ }catch(err){if(held===h)endHold();toast(err.message);poll()}
+}
+for(const b of document.querySelectorAll('.hold')){
+ b.addEventListener('pointerdown',startHold)
+ b.addEventListener('lostpointercapture',endHold)
+ b.addEventListener('contextmenu',e=>e.preventDefault())
+ b.addEventListener('pointermove',e=>{
+  if(held?.button!==b)return
+  const r=b.getBoundingClientRect()
+  if(!(e.buttons&1)||e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)endHold(e)
+ })
+}
+for(const ev of ['pointerup','pointercancel','blur','pagehide'])window.addEventListener(ev,endHold)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)endHold()})
+function servo(us){$('tone').value=Math.max(1300,Math.min(1700,us));action('tone',{us:num('tone')})}
+function testSpin(){
+ $('measured').value='';show('suggest','');show('tapInfo','')
+ action('test',{duty:num('duty'),duration:num('duration')})
+}
+function soundCheck(){
+ const c=config()
+ if(!queue.length)return toast('곡을 먼저 추가하세요.')
+ if(confirm('스핀들을 '+c.duty+'%로 돌리며 첫 곡을 최대 8초 재생합니다. 톤이 판에서 떨어져 있고 회전 경로가 비어 있나요?')){
+  action('soundcheck',{ids:[queue[0]],duty:c.duty,rpm:c.rpm,raised:true})
+ }
+}
+function measure(){
+ if(!tapTime){tapTime=performance.now();show('tap','10바퀴 완료');show('tapInfo','기준점을 10번 더 지나면 누르세요.');return}
+ const secs=(performance.now()-tapTime)/1000;tapTime=0
+ show('tap','10바퀴 측정 시작');show('tapInfo',secs.toFixed(2)+'초')
+ $('measured').value=(600/secs).toFixed(3);suggest()
+}
+function suggest(){
+ const m=num('measured'),c=config(),d=state.tested||state.output
+ show('suggest',m>0&&d?(Math.abs(c.rpm-m)<=.5?'목표 범위입니다. 시험이 끝나면 적용하세요.':
+ '다음 시험 권장 출력 '+Math.min(100,Math.max(2,2*Math.round(d*c.rpm/m/2)))+'% · 비례 추정값이므로 다시 측정하세요.'):'')
+}
+function calibrate(){action('cal',{...config(),measured:num('measured')})}
+function trialNote(){return '1회 미보정 · 출력 '+state.trial.duty+'% · 추정 '+state.trial.estimate.toFixed(2)+' RPM · 이송은 목표 RPM 기준'}
+function cut(){
+ const c=config()
+ if(!planned||$('startCut').disabled)return
+ if(confirm((c.trial?trialNote()+'\n':'')+(c.sample?'시험 녹음':'전체 녹음')+' · '+planned.songs+'곡 · 재생 '+planned.program.toFixed(1)+'초 · '+c.start+' → '+planned.actualEnd.toFixed(3)+' mm\n실제 절삭을 시작할까요?'))action('cut',c)
+}
+async function replan(){
+ const key=++planning
+ planned=null;show('modeInfo','');gate()
+ try{
+ const p=queue.length?await api('plan',config()):null
+ if(key!==planning)return
+ planned=p
+ show('modeInfo',p?(p.sample?'시험 녹음':'전체 녹음')+' · 큐 재생 '+p.program.toFixed(1)+'초 + 앞뒤 무음 '+(p.seconds-p.program).toFixed(1)+'초 → 톤 업 후 원점 복귀':'')
+ show('length',p?fmt(p.seconds):'–');show('travel',p?p.travel.toFixed(2)+' mm':'–')
+ show('finish',p&&state.work!=null?(p.actualEnd??p.finish).toFixed(2)+' mm':'–')
+ show('details',p?p.turns.toFixed(2)+'회전 · '+p.speed.toFixed(3)+' mm/분'+(p.pps!=null?' · '+p.pps.toFixed(2)+'펄스/초 · '+p.steps+'펄스':''):'큐가 비어 있습니다.')
+ for(const id of ['zone','cutbar']){
+ const b=$(id);b.hidden=!p||!state.span||state.work==null
+ if(!b.hidden){const x=num('start')/state.mm*100; b.style.left=x+'%';b.style.width=Math.max(0,(id==='zone'?p.limit:p.actualEnd)/state.mm*100-x)+'%'}
+ }
+ $('cutbar').style.background=p&&!p.fits?'#c63725':''
+ }catch(e){if(key===planning){show('details',e.message);for(const id of ['length','travel','finish'])show(id,'–');$('zone').hidden=$('cutbar').hidden=true}}
+ gate()
+}
+function renderQueue(){
+ $('queue').replaceChildren()
+ queue.forEach((id,i)=>{
+ const song=tracks.find(t=>t.id===id),li=document.createElement('li'),name=document.createElement('span')
+ name.textContent=(i+1)+'. '+song.name+' · '+fmt(song.frames/48000);li.append(name)
+ for(const [label,delta] of [['↑',-1],['↓',1],['×',0]]){
+ const b=document.createElement('button');b.textContent=label;b.disabled=i+delta<0||i+delta>=queue.length
+ b.onclick=()=>{if(delta)[queue[i],queue[i+delta]]=[queue[i+delta],queue[i]];else queue.splice(i,1);renderQueue()}
+ li.append(b)}
+ $('queue').append(li)
+ })
+ $('ready').checked=false;remember();replan()
+}
+function enqueue(id){if(id){queue.push(id);renderQueue()}}
+function populate(){$('songs').replaceChildren(...tracks.map(t=>new Option(t.name,t.id)))}
+$('files').onchange=async e=>{
+ const files=[...e.target.files];uploading=true;gate()
+ try{for(const file of files){
+ show('upload','불러오는 중 · '+file.name)
+ const t=await api('upload',null,{method:'POST',headers:{'X-Deck':'1','X-Song':encodeURIComponent(file.name)},body:file})
+ tracks.push(t);populate();enqueue(t.id)
+ }show('upload','추가 완료 · '+files.length+'곡')}
+ catch(err){show('upload',err.message)}finally{uploading=false;e.target.value='';gate()}
+}
+for(const id of ['mode','workInput','steps','duration','end','pitch','gap','rpm','duty','rate','settle','keep']){
+ $(id).oninput=()=>{$('ready').checked=false;remember();suggest();replan()}
+}
+$('ready').onchange=gate;$('measured').oninput=suggest
+async function init(){
+ await poll()
+ if(state.tone)$('tone').value=state.tone
+ tracks=await api('tracks');populate()
+ let saved
+ try{saved=JSON.parse(sessionStorage.getItem('lp-draft'))}catch{}
+ if(saved){
+  queue=saved.queue.filter(id=>tracks.some(t=>t.id===id))
+  prefs.forEach((id,i)=>{if(i||state.work==null)$(id).value=saved.values[i]})
+  $('keep').checked=saved.keep
+ }else if(tracks.length){queue=[tracks[0].id]}
+ const speed=state.trial||state.cal
+ if(speed){$('duty').value=speed.duty;$('rpm').value=speed.rpm}
+ renderQueue()
+}
+init().catch(e=>toast(e.message));setInterval(poll,600)
+</script></body></html>

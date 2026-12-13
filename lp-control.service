@@ -1,0 +1,18 @@
+[Unit]
+Description=LP axis and spindle web control
+Wants=lp-speed.service
+After=network.target lp-speed.service
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi
+EnvironmentFile=/etc/lp-control.env
+ExecStartPre=+/usr/bin/pinctrl set 12 op dl
+ExecStart=/usr/bin/python3 /home/pi/stepper_web.py
+ExecStopPost=+/usr/bin/pinctrl set 12 op dl
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
